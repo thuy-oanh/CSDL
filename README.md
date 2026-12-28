@@ -21,15 +21,13 @@
 │   ├── mongo_service.py     # Kết nối MongoDB Sharded Cluster & Text Search
 │   └── minio_service.py     # Quản lý tệp trên MinIO và tính SHA-256
 ├── init/                    # Script khởi tạo CSDL cho Docker
-│   ├── init.sh              # Khởi tạo MongoDB Sharded Cluster & Zone K1/K2
+│   ├── init.sh              # Khởi tạo MongoDB Sharded Cluster, Zone K1/K2 & learning_resources
 │   └── init_postgres.sql    # Tạo bảng, index và dữ liệu danh mục PostgreSQL
 ├── scripts/                 # Script cấu hình, nạp dữ liệu và đánh giá hiệu năng
-│   ├── 01_cluster.js        # Cấu hình Shard và Zone MongoDB
-│   ├── 02_seed.js           # Danh mục mẫu MongoDB
+│   ├── 01_cluster.js        # Cấu hình Shard, Zone và collection learning_resources MongoDB
 │   ├── seed_data.py         # Nạp 16 tệp thật (--real) và sinh dữ liệu mẫu (--bulk)
 │   ├── create_indexes.py    # Tạo / liệt kê / xóa bộ Index chính thức
 │   └── benchmark.py         # Đo Trước/Sau Index, Targeted Routing và thời gian nghiệp vụ
-|
 ├── dataset/                 # 16 học liệu thật chia theo K1/Physics và K2/KNTU
 ```
 
@@ -66,15 +64,11 @@ Mở trình duyệt tại `http://localhost:8501`.
 
 ---
 
-## Chạy benchmark và kiểm thử
+## Chạy benchmark
 
 - **Đo hiệu năng Trước/Sau Index trên 6.000 dòng mẫu:**
   ```bash
   python scripts/seed_data.py --bulk 6000
   python scripts/benchmark.py
   python scripts/seed_data.py --clean-bulk
-  ```
-- **Chạy kiểm thử tự động:**
-  ```bash
-  python -m pytest -q tests/
   ```

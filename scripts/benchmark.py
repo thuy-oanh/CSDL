@@ -105,7 +105,7 @@ def run_benchmark() -> None:
     total_docs = col.count_documents({})
     print(f"=== BENCHMARK EDUHUB (Tổng số document hiện có: {total_docs:,}) ===")
     if total_docs < 1000:
-        print("[!] Cảnh báo: dữ liệu ít (< 1.000 docs). Nên chạy `python seed_data.py --bulk 6000` trước khi đo!")
+        print("[!] Cảnh báo: dữ liệu ít (< 1.000 docs). Nên chạy `python scripts/seed_data.py --bulk 6000` trước khi đo!")
 
     sample = col.find_one({"departmentId": "K1", "courseId": "Physics"})
     if not sample:
@@ -137,7 +137,7 @@ def run_benchmark() -> None:
 
     after = {
         "Q1_TextSearch": _explain_find(
-            {"$text": {"$search": '"vạn vật hấp dẫn"'}}
+            {"$text": {"$search": '"vạn vật hấp dẫn"', "$language": "none"}}
         ),
         "Q2_FilterSort": _explain_find(
             {"departmentId": "K1", "courseId": "Physics", "resourceType": "pdf"},

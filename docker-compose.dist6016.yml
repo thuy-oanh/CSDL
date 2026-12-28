@@ -1,0 +1,13 @@
+﻿services:
+  mongos:
+    ports: !override
+      - "27020:27017"
+
+  postgres:
+    ports: !override
+      - "5433:5432"
+
+  minio:
+    ports: !override
+      - "9002:9000"
+      - "9003:9001"

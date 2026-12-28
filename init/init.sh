@@ -87,16 +87,12 @@ done
 # Buoc 4: Cho Mongos san sang.
 wait_ping mongos
 
-# Buoc 5: Cau hinh cluster, shard va zone.
-echo "[init] === Cau hinh cluster + zone ==="
+# Buoc 5: Cau hinh cluster, shard, zone va collection learning_resources.
+echo "[init] === Cau hinh cluster + zone + learning_resources ==="
 mongosh --host mongos --port 27017 --quiet /scripts/01_cluster.js
-
-# Buoc 6: Nap du lieu mau.
-echo "[init] === Nap khoa / monhoc / nguoidung ==="
-mongosh --host mongos --port 27017 --quiet /scripts/02_seed.js
 
 echo "[init] ================================="
 echo "[init] KHOI TAO HOAN TAT."
-echo "[init] Ket noi: mongodb://localhost:27017"
-echo "[init] Database: eduhub"
+echo "[init] Ket noi: mongodb://localhost:27019 (mongos -> 27017)"
+echo "[init] Database: eduhub | Collection: learning_resources"
 echo "[init] ================================="

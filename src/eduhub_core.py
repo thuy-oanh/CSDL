@@ -153,6 +153,8 @@ def upload_resource(file_bytes: bytes, file_name: str, department_id: str, cours
     resource_type = resource_type or guess_resource_type(file_name)
     title = (title or "").strip() or os.path.splitext(file_name)[0]
     uploader_id = (uploader_id or "").strip() or None
+    if uploader_id is not None and not pg.user_exists(uploader_id):
+        raise EduHubError(f"Mã người upload '{uploader_id}' không tồn tại trong bảng users của PostgreSQL.")
     tag_list = parse_tags(tags)
     sha256 = store.compute_sha256(file_bytes)
     steps: list = []
@@ -210,7 +212,7 @@ def upload_resource(file_bytes: bytes, file_name: str, department_id: str, cours
         is_dup = getattr(e, "pgcode", None) == "23505"
         rollback = _rollback(undo)
         leftovers = _presence(resource_id, object_key)
-        clean = not any(v for v in leftovers.values())
+        clean = all(v is False for v in leftovers.values())
         if is_dup:
             return result("duplicate", "File vừa được người khác upload (trùng SHA256). Đã hoàn tác phần đã lưu.",
                           rollback=rollback, leftovers=leftovers)
@@ -384,7 +386,7 @@ def search(query: str | None, department_id: str | None = None, course_id: str |
                             note=f"Không có từ khóa: chỉ lọc PostgreSQL ({len(rows)} học liệu).")
 
     t0 = time.perf_counter()
-    hits, kind = mongo.search_text(query, dept, course, mode=mode, limit=MONGO_CANDIDATES)
+    hits, kind = mongo.search_text(query, dept, course, resource_type=rtype, mode=mode, limit=MONGO_CANDIDATES)
     mongo_ms = round((time.perf_counter() - t0) * 1000, 1)
     if not hits:
         return SearchResult([], kind, mongo_ms=mongo_ms, note="Không có học liệu nào chứa nội dung này.")

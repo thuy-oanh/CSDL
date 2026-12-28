@@ -270,9 +270,16 @@ def tab_delete():
         st.cache_data.clear()
 
 
+@st.cache_resource(show_spinner=False)
+def ensure_mongo_ready():
+    """Đảm bảo collection learning_resources đã được tạo, shard và gắn zone K1/K2."""
+    return mongo.ensure_collection()
+
+
 # ----------------------------------------------------------------------------- main
 st.title("📚 EduHub – Quản lý kho học liệu trực tuyến")
 try:
+    ensure_mongo_ready()
     sidebar()
 except Exception as e:
     st.error(f"Không kết nối được hệ thống: {e}\n\nHãy chạy `docker compose up -d` rồi kiểm tra file .env.")

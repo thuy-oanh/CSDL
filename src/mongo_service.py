@@ -189,11 +189,13 @@ def delete_document(resource_id: str, department_id: str | None = None, course_i
     return get_collection().delete_one(flt).deleted_count > 0
 
 
-def _scope(flt: dict, department_id: str | None, course_id: str | None) -> dict:
+def _scope(flt: dict, department_id: str | None, course_id: str | None, resource_type: str | None = None) -> dict:
     if department_id:
         flt["departmentId"] = department_id
     if course_id:
         flt["courseId"] = course_id
+    if resource_type:
+        flt["resourceType"] = resource_type
     return flt
 
 
@@ -245,7 +247,8 @@ def _regex_for(query: str, mode: str) -> str:
 
 
 def search_text(query: str, department_id: str | None = None, course_id: str | None = None,
-                mode: str = "phrase", limit: int = 200, force: str | None = None) -> tuple[list[dict], str]:
+                resource_type: str | None = None, mode: str = "phrase", limit: int = 200,
+                force: str | None = None) -> tuple[list[dict], str]:
     """Tìm chữ trong extractedText (+ tags). Trả về (danh_sách_kết_quả, kiểu_tìm).
 
     kiểu_tìm = "text-index"  nếu có text index  -> truy vấn dùng chỉ mục (IXSCAN/TEXT)
@@ -260,7 +263,7 @@ def search_text(query: str, department_id: str | None = None, course_id: str | N
     query = unicodedata.normalize("NFC", query)
     mode = mode if mode in ("phrase", "any") else "phrase"
     coll = get_collection()
-    flt = _scope({}, department_id, course_id)
+    flt = _scope({}, department_id, course_id, resource_type)
     proj = {f: 1 for f in _SEARCH_FIELDS}
     proj["_id"] = 0
 
@@ -271,11 +274,16 @@ def search_text(query: str, department_id: str | None = None, course_id: str | N
         docs = list(coll.find(flt, proj).sort([("score", {"$meta": "textScore"})]).limit(limit))
         kind = "text-index"
     else:
-        flt["extractedText"] = {"$regex": _regex_for(query, mode), "$options": "i"}
+        rx = _regex_for(query, mode)
+        flt["$or"] = [
+            {"extractedText": {"$regex": rx, "$options": "i"}},
+            {"tags": {"$regex": rx, "$options": "i"}},
+        ]
         docs = list(coll.find(flt, proj).limit(limit))
-        pat = re.compile(_regex_for(query, mode), re.IGNORECASE)
+        pat = re.compile(rx, re.IGNORECASE)
         for d in docs:
-            d["score"] = float(len(pat.findall(d.get("extractedText", ""))))
+            tag_hits = sum(len(pat.findall(t)) for t in d.get("tags", []))
+            d["score"] = float(len(pat.findall(d.get("extractedText", ""))) + tag_hits)
         docs.sort(key=lambda d: d["score"], reverse=True)
         kind = "regex-scan"
 
@@ -310,14 +318,18 @@ def summarize_explain(explain: dict) -> dict:
 
 
 def explain_search(query: str, department_id: str | None = None, course_id: str | None = None,
-                   mode: str = "phrase", force: str | None = None) -> dict:
+                   resource_type: str | None = None, mode: str = "phrase", force: str | None = None) -> dict:
     """Chạy explain('executionStats') cho đúng truy vấn của search_text. Dùng để lấy số đo trước/sau index."""
-    flt = _scope({}, department_id, course_id)
+    flt = _scope({}, department_id, course_id, resource_type)
     use_text = has_text_index() if force is None else (force == "text")
     if use_text:
         flt["$text"] = {"$search": _text_search_string(query, mode), "$language": "none"}
     else:
-        flt["extractedText"] = {"$regex": _regex_for(query, mode), "$options": "i"}
+        rx = _regex_for(query, mode)
+        flt["$or"] = [
+            {"extractedText": {"$regex": rx, "$options": "i"}},
+            {"tags": {"$regex": rx, "$options": "i"}},
+        ]
     out = get_db().command({"explain": {"find": MONGO_COLLECTION, "filter": flt}, "verbosity": "executionStats"})
     summary = summarize_explain(out)
     summary["mode"] = "text-index" if use_text else "regex-scan"

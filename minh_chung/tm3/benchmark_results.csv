@@ -1,0 +1,4 @@
+﻿Query,Description,Index,Before_Stage,Before_DocsExamined,Before_MongoMs,Before_AvgMs,After_Stage,After_DocsExamined,After_MongoMs,After_AvgMs,Returned
+Q1_TextSearch,Tìm nội dung text ('vạn vật hấp dẫn'),idx_text_content,COLLSCAN,6016,5,10.91,TEXT,2025,10,18.28,319
+Q2_FilterSort,"Lọc K1 + Physics + pdf, sort mới nhất",idx_dept_course_type_time,IXSCAN + SORT,3008,4,10.03,IXSCAN,535,2,5.52,535
+Q3_ByResourceId,Tra 1 học liệu theo resourceId,idx_unique_resource_id,IXSCAN,3008,5,6.83,IXSCAN,1,1,5.75,1

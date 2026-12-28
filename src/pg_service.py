@@ -156,3 +156,12 @@ def list_courses(department_id: str | None = None) -> list[dict]:
             else:
                 cur.execute("SELECT * FROM courses ORDER BY course_id;")
             return [dict(r) for r in cur.fetchall()]
+
+
+def user_exists(user_id: str) -> bool:
+    """Kiem tra ma nguoi dung co ton tai trong bang users khong."""
+    sql = "SELECT 1 FROM users WHERE user_id = %s LIMIT 1;"
+    with get_pg_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(sql, (user_id,))
+            return cur.fetchone() is not None
