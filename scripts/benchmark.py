@@ -22,8 +22,7 @@ from src import eduhub_core as core
 from src import mongo_service as mongo
 from src import pg_service as pg
 
-OUT_DIR = ROOT_DIR / "minh_chung" / "tm3"
-
+OUT_DIR = ROOT_DIR / "minh_chung"
 
 def _collect_stages(plan: dict, out: set[str]) -> None:
     if not isinstance(plan, dict):
